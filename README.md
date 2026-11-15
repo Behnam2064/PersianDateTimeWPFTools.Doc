@@ -1,5 +1,11 @@
 
 # Persian calendar
+## Breaking change: migrating DayMetadata
+
+`DayMetadata` now takes an `IList<CalendarDayInfo>`. If an assignment or binding still supplies a dictionary, change it to a `List<CalendarDayInfo>` or an `ObservableCollection<CalendarDayInfo>` and move each key to the item's `Date` property. Replace `DayMetadata[date] = item` with `item.Date = date` followed by `DayMetadata.Add(item)` for new entries. To edit an existing entry, change its properties directly.
+
+See [DayMetadata](#daymetadata) for local and shared examples.
+
 ## WPF date and time controls with support for eight calendars
 ![IMAGE_DESCRIPTION](https://raw.githubusercontent.com/Behnam2064/PersianDateTimeWPFTools.doc/refs/heads/main/all-suppored-calendar.png)
 - A free WPF calendar library supporting Persian, Gregorian, Hijri, UmAlQura, Hebrew, Thai Buddhist, Japanese, and Taiwan calendars.
@@ -345,6 +351,21 @@ var rule = new AnnualCalendarEventRule(new GregorianCalendar(), 2, 29,
 
 Clamping is explicit; no silent adjustment is applied to ordinary annual rules. Impossible month/day definitions are rejected unless clamping is requested.
 
+### Combine event providers
+
+Register a `CompositeCalendarEventProvider` when you want to use several providers together. Put the provider that should win first. If two providers return the same event ID for the same date, the first provider wins. Local events still take precedence for the same ID and date.
+
+```csharp
+using PersianDateTimeWPFTools;
+using PersianDateTimeWPFTools.Services.CalendarEvents;
+
+// companyProvider is your application's ICalendarEventProvider.
+CalendarEventConfiguration.Configure(options =>
+    options.EventProvider = new CompositeCalendarEventProvider(
+        companyProvider,
+        new IranianCalendarEventProvider()));
+```
+
 ### Edit or remove predefined occasions
 
 Definitions are immutable snapshots with stable, case-sensitive IDs. Copy the set to customize it; the preset and other controls are not mutated:
@@ -425,7 +446,7 @@ If a local event and a provider event share the same date and ID, the local even
 
 `DayMetadata` supplies per-day tooltips and indicators. When events are enabled:
 
-- Existing tooltip content appears first, followed by the day's event titles.
+- Local metadata tooltip content appears first, followed by shared provider content and the day's event titles.
 - A `CalendarDayInfo.ToolTipTemplate` applies to the original tooltip content, not to the event list. `DayToolTipTemplate` supplies the shared default when no per-day template is specified.
 - Existing user indicators remain independent of the new event highlight.
 - Events do not alter `SelectedDate`, `SelectedDateTime`, blackout dates, working-day services, or enabled state.
@@ -1208,12 +1229,15 @@ For calendar selection and culture configuration, see [Supported calendars](#sup
 | :------------- |:-------------| :-----|
 | CustomCulture | A configured `CultureInfo`; its `DateTimeFormat.Calendar` selects the date calendar | Resolved from `Language` or the current culture |
 | CustomCultureName | Selects a culture by name and uses its default calendar; use `CustomCulture` for an explicit calendar | Resolved from `Language` or the current culture |
-| ✨ UseNativeDigits | Display culture-native digits in date and time controls | `false` |
-| ✨ ShowCalendarEvents | Enable configured event lookup and display on date controls | `false` |
-| ✨ ShowCalendarEventToolTips | Append events after existing tooltip content | `true` |
-| ✨ ShowCalendarEventHighlights | Display a separate layer behind event-day numbers | `true` |
-| ✨ CalendarEventHighlightStyle | Optional event-layer style targeting `Border` | `null` |
-| ✨ CalendarEventTemplate | Tooltip item template for `CalendarEventOccurrence` | `null` |
+| ✨UseNativeDigits | Display culture-native digits in date and time controls | `false` |
+| ✨ShowCalendarEvents | Enable configured event lookup and display on date controls | `false` |
+| ✨ShowCalendarEventToolTips | Append events after existing tooltip content | `true` |
+| ✨ShowCalendarEventHighlights | Display a separate layer behind event-day numbers | `true` |
+| ✨CalendarEventHighlightStyle | Optional event-layer style targeting `Border` | `null` |
+| ✨CalendarEventTemplate | Tooltip item template for `CalendarEventOccurrence` | `null` |
+| ✨ShowDayMetadata | Applies local and shared metadata, including disabled dates | `true` |
+| ✨ShowDayMetadataIndicators | Shows metadata indicators | `true` |
+| ✨ShowDayMetadataToolTips | Shows metadata tooltip content | `true` |
 | AllowSelectBlackedOutDay | Selectable holidays      |    False |
 | ShowTodayButton | Show a button to move to the current day   |    False |
 | ShowConfirmButton | Show a button to display confirm button   |    False |
@@ -1224,7 +1248,7 @@ For calendar selection and culture configuration, see [Supported calendars](#sup
 | FirstDayOfWeek | First day of the week; can be explicitly overridden | Effective culture's first day of the week |
 | SelectionMode | Type of selection  |    SingleDate |
 | IsTodayHighlighted | Show current day as highlights  |    True |
-| DayMetadata | Per-day tooltip, indicator, style and enabled-state configuration  |     |
+| DayMetadata | Observable collection of local per-day tooltip, indicator and enabled-state settings | Empty collection |
 | DayToolTipTemplate | A template for a tooltip  |     |
 | DayIndicatorStyle | A style for the Indicator  |     |
 | ISystemClock | A static Clock provider to replace direct DateTime usage  |  new SystemClock()  |
@@ -1239,6 +1263,7 @@ Use `DayMetadata` on `PersianCalendar`, `PersianDatePicker`, `PersianDateTimePic
 
 | CalendarDayInfo property | Purpose | Default |
 |---|---|---|
+| `Date` | Date to which the metadata applies | `DateTime.MinValue` |
 | `Id` | Optional application-specific day ID | `null` |
 | `ToolTip` | Tooltip content, including arbitrary template data | `null` |
 | `ToolTipTemplate` | Per-day tooltip template; otherwise uses `DayToolTipTemplate` | `null` |
@@ -1248,52 +1273,74 @@ Use `DayMetadata` on `PersianCalendar`, `PersianDatePicker`, `PersianDateTimePic
 | `ShowToolTipWhenDisabled` | Allow a tooltip on a disabled day | `true` |
 | `Tag` | Optional application data | `null` |
 
+### Add or edit local metadata
+
+Each control starts with its own observable collection. Use `ObservableCollection<CalendarDayInfo>` for an MVVM binding that needs live additions and removals. Existing items implement `INotifyPropertyChanged`, so editing a local item on the UI thread updates the display.
+
 ```csharp
 using System;
-using System.Collections.Generic;
-using System.Windows;
 using PersianDateTimeWPFTools.Controls;
 
-calendar.DayMetadata = new Dictionary<DateTime, CalendarDayInfo>
+var day = new CalendarDayInfo(new DateTime(2026, 11, 7))
 {
-    [new DateTime(2026, 11, 7)] = new CalendarDayInfo
-    {
-        ToolTip = "Bring the signed agreement",
-        HasIndicator = true
-    },
-    [new DateTime(2026, 11, 8)] = new CalendarDayInfo
-    {
-        ToolTip = "Unavailable",
-        HasIndicator = true,
-        IsDisabled = true,
-        ShowToolTipWhenDisabled = true,
-        IndicatorStyle = (Style)Resources["RedDotIndicatorStyle"],
-        ToolTipTemplate = (DataTemplate)Resources["FancyDayToolTipTemplate"]
-    }
-};
-```
-
-Keys identify Gregorian `DateTime` dates without a time component, regardless of the display calendar. An existing metadata entry takes precedence over compatibility dictionaries, including when its indicator is false or tooltip is null.
-
-### Update day metadata
-
-`DayMetadata` is an `IDictionary`, and `CalendarDayInfo` does not implement change notification. Assign a new dictionary instance when updating an existing control; reassigning the same instance does not reliably trigger a refresh. Copy any existing per-day object you need to edit rather than silently modifying a shared instance.
-
-```csharp
-var updated = calendar.DayMetadata == null
-    ? new Dictionary<DateTime, CalendarDayInfo>()
-    : new Dictionary<DateTime, CalendarDayInfo>(calendar.DayMetadata);
-
-updated[DateTime.Today.AddDays(2)] = new CalendarDayInfo
-{
-    ToolTip = "Follow-up appointment",
+    ToolTip = "Bring the signed agreement",
     HasIndicator = true
 };
 
-calendar.DayMetadata = updated;
+calendar.DayMetadata.Add(day);
+day.ToolTip = "Bring the signed agreement and ID";
 ```
 
-This differs from `CalendarEvents`, whose default observable collection and notifying items update the display automatically.
+`Date` identifies a date without a time component, regardless of the display calendar. Each source supplies one effective item per date. If a source supplies duplicates, the last entry for that date wins within that source.
+
+### Register a shared metadata provider
+
+Implement `ICalendarDayMetadataProvider` and register it once at startup. The provider receives the visible date range with both endpoints included. It runs on the UI thread, so serve cached data if the source requires I/O.
+
+```csharp
+using System;
+using System.Collections.Generic;
+using PersianDateTimeWPFTools;
+using PersianDateTimeWPFTools.Abstractions;
+using PersianDateTimeWPFTools.Controls;
+
+// Run at application startup.
+CalendarDayMetadataConfiguration.Configure(options =>
+    options.DayMetadataProvider = new OfficeDayMetadataProvider());
+
+sealed class OfficeDayMetadataProvider : ICalendarDayMetadataProvider
+{
+    public IEnumerable<CalendarDayInfo> GetDayMetadata(DateTime start, DateTime end)
+    {
+        var closed = new DateTime(2026, 11, 15);
+        if (closed >= start && closed <= end)
+            yield return new CalendarDayInfo(closed)
+            {
+                ToolTip = "Office closed",
+                HasIndicator = true,
+                IsDisabled = true
+            };
+    }
+}
+```
+
+Call `CalendarDayMetadataConfiguration.Refresh()` after the shared data changes. When both sources supply metadata for a date, the local entry controls the indicator and disabled state. The tooltip combines local content first, then provider content, then any enabled calendar event details. Each metadata tooltip can use its own template.
+
+### Control what each calendar displays
+
+All three properties default to `true`.
+
+| Property | What it controls |
+|---|---|
+| `ShowDayMetadata` | Applies local and shared metadata, including disabled dates |
+| `ShowDayMetadataIndicators` | Shows metadata indicators |
+| `ShowDayMetadataToolTips` | Shows metadata tooltip content |
+
+For a birthday picker or grid editor, turn off metadata and events independently:
+
+```xml
+<pdtt:PersianDatePicker ShowDayMetadata="False" ShowCalendarEvents="False" />
+```
 
 ### Shared tooltip template
 
@@ -1400,7 +1447,6 @@ string status = day.Properties.ItemStatus.Value;
 Assert.Contains("CalendarEvents=1;", status);
 Assert.Contains("CalendarEventHighlight=Visible", status);
 Assert.Contains("DayIndicator1=Visible", status);
-Assert.Contains("DayIndicator2=Collapsed", status);
 Assert.Contains("My tooltip text", day.Properties.HelpText.Value);
 ```
 
@@ -1410,8 +1456,8 @@ ItemStatus fields:
 
 - CalendarEvents: number of event occurrences applied to the day, independent of highlight visibility.
 - CalendarEventHighlight: actual visibility of the named highlight Border.
-- DayIndicator1: actual visibility of the per-day style layer (used by metadata).
-- DayIndicator2: actual visibility of the calendar-wide style layer.
+- DayIndicator1: actual visibility of the single day indicator, using the per-day style when supplied and the control-wide style otherwise.
+- Earlier versions also reported DayIndicator2. Update automation assertions to check DayIndicator1.
 
 Visible, Collapsed and Hidden reflect the actual template elements. NotVisible means the element has Visibility=Visible but an ancestor prevents it from being visible. NotPresent means a custom/unapplied template does not contain that optional named layer. These states describe visibility, not brush colors, opacity, clipping or pixel output. Wait for the control/template to be loaded and laid out before asserting. Poll the properties for live changes; no custom change-notification events are supplied.
 
