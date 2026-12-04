@@ -2,10 +2,6 @@
 # Persian calendar
 ## Breaking change: migrating DayMetadata
 
-`DayMetadata` now takes an `IList<CalendarDayInfo>`. If an assignment or binding still supplies a dictionary, change it to a `List<CalendarDayInfo>` or an `ObservableCollection<CalendarDayInfo>` and move each key to the item's `Date` property. Replace `DayMetadata[date] = item` with `item.Date = date` followed by `DayMetadata.Add(item)` for new entries. To edit an existing entry, change its properties directly.
-
-See [DayMetadata](#daymetadata) for local and shared examples.
-
 ## WPF date and time controls with support for eight calendars
 ![IMAGE_DESCRIPTION](https://raw.githubusercontent.com/Behnam2064/PersianDateTimeWPFTools.doc/refs/heads/main/all-suppored-calendar.png)
 - A free WPF calendar library supporting Persian, Gregorian, Hijri, UmAlQura, Hebrew, Thai Buddhist, Japanese, and Taiwan calendars.
@@ -1196,6 +1192,44 @@ var date = new DateTime(2026, 10, 22, 15, 30, 45);
 | `"۱۲۳۴۵۶۷۸۹۰".ToEnglishDigits()` | `1234567890` |
 | `"شماره ۱۲۳".ToEnglishDigits()` | `شماره 123` |
 
+
+
+## Hebrew calendar helpers
+
+The Persian helper classes and services listed above also have Hebrew counterparts, following the same structure and naming conventions with `Hebrew` in place of `Persian`. They use `System.Globalization.HebrewCalendar` for calendar calculations and have their own configuration.
+
+| Persian API | Hebrew counterpart |
+|---|---|
+| `PersianDateTime`, `PersianDateTimeParts` | `HebrewDateTime`, `HebrewDateTimeParts` |
+| `PersianDateRange`, `PersianDateRanges`, `PersianDayOfWeek` | `HebrewDateRange`, `HebrewDateRanges`, `HebrewDayOfWeek` |
+| `PersianDateTimeConfiguration`, `PersianDateTimeConfigurationOptions` | `HebrewDateTimeConfiguration`, `HebrewDateTimeConfigurationOptions` |
+| `PersianDateTimeServices`, `PersianDateTimeServiceContext` | `HebrewDateTimeServices`, `HebrewDateTimeServiceContext` |
+| `IPersianDateProvider`, `IPersianDatePeriodProvider` | `IHebrewDateProvider`, `IHebrewDatePeriodProvider` |
+| `IPersianDateComparisonProvider`, `IPersianDateEditor`, `IPersianDateQueryProvider` | `IHebrewDateComparisonProvider`, `IHebrewDateEditor`, `IHebrewDateQueryProvider` |
+| `IPersianDateRangeProvider`, `IPersianDateParser`, `IPersianDateFormatter` | `IHebrewDateRangeProvider`, `IHebrewDateParser`, `IHebrewDateFormatter` |
+| `IPersianMonthNames`, `IPersianDayNames`, `IPersianDigitConverter` | `IHebrewMonthNames`, `IHebrewDayNames`, `IHebrewDigitConverter` |
+| Persian provider facades and default implementations | Corresponding `Hebrew...Provider` facades and `DefaultHebrew...` implementations |
+| `PersianDateTimeExtensions`, `PersianStringExtensions` | `HebrewDateTimeExtensions`, `HebrewStringExtensions` |
+
+Import `PersianDateTimeWPFTools.Extensions.Hebrew` to use the Hebrew extensions. The corresponding operations include `ToHebrewString`, `GetHebrewYear`, `GetHebrewMonthName`, `AddHebrewMonths`, `WithHebrewMonth`, `GetHebrewMonthRange`, `EnumerateHebrewMonthDates`, `TryParseHebrewDateTime` and `TryParseHebrewDateTimeExact`.
+
+```csharp
+using System;
+using PersianDateTimeWPFTools;
+using PersianDateTimeWPFTools.Extensions.Hebrew;
+
+DateTime date = new DateTime(2023, 9, 16);
+string text = date.ToHebrewString("yyyy/MM/dd"); // 5784/01/01
+string monthName = date.GetHebrewMonthName(); // תשרי
+DateTime nextMonth = date.AddHebrewMonths(1);
+HebrewDateRange range = date.GetHebrewMonthRange();
+bool parsed = "5784/13/29".TryParseHebrewDateTime(out DateTime value);
+var services = HebrewDateTimeConfiguration.Services;
+```
+
+Month numbers follow .NET's Hebrew calendar: Tishri is month 1, and leap years have 13 months. Use `IHebrewMonthNames.GetName(year, month)` when the year is known so Adar and later month names resolve correctly; `GetName(month)` uses common-year numbering. Numeric Hebrew dates use decimal digits; `ToHebrewDigits` preserves those digits rather than converting numbers to gematria. Weeks retain the helpers' Saturday start convention. The fourth quarter includes month 13 in a leap year. Calendar operations are limited to the range supported by `HebrewCalendar`.
+
+Hebrew services can be configured independently with `HebrewDateTimeConfiguration.Configure(...)` and restored with `Reset()`. Provider facades in `PersianDateTimeWPFTools.Providers` resolve the current Hebrew services.
 
 
 ## Controls
