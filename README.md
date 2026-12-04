@@ -1,7 +1,5 @@
 
 # Persian calendar
-## Breaking change: migrating DayMetadata
-
 ## WPF date and time controls with support for eight calendars
 ![IMAGE_DESCRIPTION](https://raw.githubusercontent.com/Behnam2064/PersianDateTimeWPFTools.doc/refs/heads/main/all-suppored-calendar.png)
 - A free WPF calendar library supporting Persian, Gregorian, Hijri, UmAlQura, Hebrew, Thai Buddhist, Japanese, and Taiwan calendars.
