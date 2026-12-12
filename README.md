@@ -1192,6 +1192,49 @@ var date = new DateTime(2026, 10, 22, 15, 30, 45);
 
 
 
+### Thai Buddhist occasions on fixed Gregorian dates
+
+ThaiBuddhistCalendarEventProvider in PersianDateTimeWPFTools.Services.CalendarEvents supplies fifteen nominal dates with Thai titles: January 1; April 6 and 13-15 (Songkran); May 1 and 4; June 3; July 28; August 12; October 13 and 23; December 5, 10 and 31. The selection follows fixed-date occasions in the [Bank of Thailand calendar](https://www.bot.or.th/en/financial-institutions-holiday.html). Labour Day is included as an occasion; sector-specific days off can differ.
+
+Register with CalendarEventConfiguration.Configure(options => options.EventProvider = new ThaiBuddhistCalendarEventProvider());. CreateDefaultEvents(), custom-definition constructors and CompositeCalendarEventProvider work as with the other presets. Rules use Gregorian month/day values; ThaiBuddhistCalendar display retains the Buddhist year numbering.
+
+Lunar Buddhist festivals such as Makha Bucha, Visakha Bucha and Asalha Bucha, substitute days, special government decisions and historical changes are excluded. This is a fixed-date occasion preset, not an official annual working-day calendar. Events can be displayed on any supported calendar.
+
+### Japanese occasions on fixed Gregorian dates
+
+JapaneseCalendarEventProvider in PersianDateTimeWPFTools.Services.CalendarEvents supplies ten nominal fixed-date occasions with Japanese titles: New Year's Day (January 1), National Foundation Day (February 11), Emperor's Birthday (February 23), Showa Day (April 29), Constitution Memorial Day (May 3), Greenery Day (May 4), Children's Day (May 5), Mountain Day (August 11), Culture Day (November 3) and Labour Thanksgiving Day (November 23). Dates follow the [Cabinet Office holiday list](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html).
+
+Register with CalendarEventConfiguration.Configure(options => options.EventProvider = new JapaneseCalendarEventProvider());. Like the other presets, CreateDefaultEvents() and the custom-definitions constructor allow customization, and CompositeCalendarEventProvider can combine sources. Gregorian rules can be displayed on any supported calendar, including Japanese era-based display.
+
+This preset repeats current nominal dates. It does not reconstruct historical holiday status or earlier emperors' birthdays. Weekday-based holidays, equinoxes, substitute/bridge holidays and exceptional official changes are excluded. It is not a complete official annual working-day calendar.
+
+### Taiwan occasions on fixed Gregorian dates
+
+`TaiwanCalendarEventProvider` in `PersianDateTimeWPFTools.Services.CalendarEvents` provides eight nominal occasions: January 1, February 28, April 4, May 1, September 28, October 10, October 25 and December 25, with Traditional Chinese titles. Dates follow the [Ministry of the Interior occasion list](https://www.moi.gov.tw/News_toggle3.aspx?PageSize=30&_CSN=5351&n=174&page=2).
+
+```csharp
+CalendarEventConfiguration.Configure(options =>
+    options.EventProvider = new TaiwanCalendarEventProvider());
+```
+
+The provider exposes `CreateDefaultEvents()`, accepts custom definitions and works with `CompositeCalendarEventProvider`. Rules use `GregorianCalendar` and can be displayed on any supported calendar. Lunar festivals, Qingming (a solar-term date), substitute days, special government decisions and historical changes in holiday status are excluded. This is an occasion preset, not an official annual working-day calendar.
+
+
+### Hebrew occasions in Israel
+
+Register the Israel-only traditional Jewish preset with:
+
+```csharp
+CalendarEventConfiguration.Configure(options =>
+    options.EventProvider = new HebrewCalendarEventProvider());
+```
+
+HebrewCalendarEventProvider is in PersianDateTimeWPFTools.Services.CalendarEvents. Like the Iranian provider, it exposes CreateDefaultEvents() and accepts edited definitions in its constructor. It also works with CompositeCalendarEventProvider.
+
+The preset includes the major festivals, intermediate festival days, eight Hanukkah days and traditional fasts. It uses seven Pesach days and one Shavuot day, with Shemini Atzeret and Simchat Torah combined. Adar events use Adar II in leap years. Saturday fasts are postponed to Sunday; the Fast of Esther moves to Thursday when its nominal date is Saturday. Shushan Purim is listed on its nominal date for Jerusalem/walled cities; special Purim Meshulash observances are not modeled. Modern national holidays and exceptional official changes are excluded and can be supplied as custom definitions.
+
+HebrewAnnualCalendarEventRule uses stable common-year numbering: Tishri = 1, Adar = 6, Nisan = 7, Elul = 12. This differs from raw .NET month numbering in leap years. Its optional day offset supports multi-day events across month boundaries. Occurrences represent civil dates; sunset times and candle-lighting times are not calculated. These events can be shown on any supported display calendar.
+
 ## Hebrew calendar helpers
 
 The Persian helper classes and services listed above also have Hebrew counterparts, following the same structure and naming conventions with `Hebrew` in place of `Persian`. They use `System.Globalization.HebrewCalendar` for calendar calculations and have their own configuration.
